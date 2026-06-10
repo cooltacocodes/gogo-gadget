@@ -37,5 +37,5 @@ func fetchYTAudio(url string) string {
 
 
     result.GetExtractedInfo()
-	return url //? nah bruh
+	return url //TODO: nah bruh we don't want a string!
 }
