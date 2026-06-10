@@ -6,6 +6,8 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"sync"
+	"syscall"
 
 	gogoGadget "joe/gogo_gadget/bot/abilities"
 	gadgetConfig "joe/gogo_gadget/bot/config"
@@ -20,9 +22,11 @@ func Run() {
 	daBot, err := discordgo.New("Bot " + BotToken)
 	checkNilErr(err)
 
-	
+	var initFuncWaitGroup sync.WaitGroup
+	initFuncWaitGroup.Add(2)
+
 	daBot.AddHandler(newMessage)
-	
+
 	daBot.Open()
 	log.Println("Bot active")
 	log.Println("App ID: " + daBot.State.User.ID)
@@ -31,21 +35,28 @@ func Run() {
 	log.Println("Preloading dependencies...")
 	preloadDependencies()
 
+	// Run preloading commands using goroutines before "chilling"
 	log.Println("Adding commands...")
-	initCommandsList(daBot)
-	addCommandHandlers(daBot)
+	go initCommandsList(daBot, &initFuncWaitGroup)
+	go addCommandHandlers(daBot, &initFuncWaitGroup)
 	log.Print("complete!")
 
+	// Now the bot can safely idle and await for responses
 	fmt.Println("Bot running....")
- 	c := make(chan os.Signal, 1)
- 	signal.Notify(c, os.Interrupt)
- 	<-c
+
+	// Awaiting for a termination signal
+	sigChannel := make(chan os.Signal, 1)
+	signal.Notify(sigChannel, os.Interrupt, syscall.SIGTERM)
+	sig := <-sigChannel
+	cleanup(sig)
 }
 
 /*
 Init Commands
 */
-func initCommandsList(discordBot *discordgo.Session) {
+func initCommandsList(discordBot *discordgo.Session, wg *sync.WaitGroup) {
+	defer wg.Done()
+
 	registeredCommands := make([]*discordgo.ApplicationCommand, len(gadgetConfig.BasicCommandsList))
 
 	for i, v := range gadgetConfig.BasicCommandsList {
@@ -57,7 +68,9 @@ func initCommandsList(discordBot *discordgo.Session) {
 	}
 }
 
-func addCommandHandlers(discordBot *discordgo.Session){
+func addCommandHandlers(discordBot *discordgo.Session, wg *sync.WaitGroup) {
+	defer wg.Done()
+
 	discordBot.AddHandler(func(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		if h, ok := gadgetConfig.BasicCommandHandlers[i.ApplicationCommandData().Name]; ok {
 			h(s, i) //? TODO i have little idea how this works (understand the logic)
@@ -69,6 +82,11 @@ func addCommandHandlers(discordBot *discordgo.Session){
 func preloadDependencies() {
 	gogoGadget.PreinstallYTDLP()
 }
+
+func cleanup(sig os.Signal) {
+	fmt.Printf("Bot service terminated with signal: %v", sig)
+}
+
 /*
 Interactive Functions
 */
@@ -99,10 +117,10 @@ func IntMin(a int, b int) int {
 	if a < b {
 		return a
 	} else {
-        return b
-    }
+		return b
+	}
 }
 
 /*
 
-*/
+ */
