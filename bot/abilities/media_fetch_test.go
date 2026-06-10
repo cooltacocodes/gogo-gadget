@@ -2,19 +2,6 @@ package gogoGadget
 
 import "testing"
 
-func TestCreateYTDLInstance(t *testing.T) {
-	tests := []struct {
-		name string
-	}{
-		// TODO: Add test cases.
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			PreinstallYTDLP()
-		})
-	}
-}
-
 func Test_fetchYTAudio(t *testing.T) {
 	type args struct {
 		url string
@@ -24,10 +11,12 @@ func Test_fetchYTAudio(t *testing.T) {
 		url  string
 		want string
 	}{
-		{"Sample1", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "test"},
+		//TODO: Write proper test wants
+		{"The Best Video", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "test"},
+		{"Crazy Frog", "https://www.youtube.com/watch?v=k85mRPqvMbE", "test"},
 	}
 	
-	PreinstallYTDLP() // Get YTDLP running first
+	PreinstallYTDLP() // Check/install dependencies for YTDLP first
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
