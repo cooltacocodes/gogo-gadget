@@ -21,7 +21,7 @@ func TestSearchFirstGif(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got, gotErr := gogoGadget.SearchFirstGif(gadgetConfig.GiphyAPIKey, tt.query)
-            
+
 			if gotErr != nil {
 				if !tt.wantErr {
 					t.Errorf("SearchFirstGif() failed: %v", gotErr)

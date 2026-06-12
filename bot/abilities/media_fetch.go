@@ -29,13 +29,10 @@ func DownloadYouTubeAudio(ctx context.Context, youtubeURL string) (string, error
 	outputTemplate := baseName + "%(title)s.%(ext)s"
 
 	cmd := ytdlp.New().
-		// Extract audio track only (equivalent to yt-dlp -x)
 		ExtractAudio().
-		// Specify target format (mp3, m4a, opus, flac, etc.)
-		AudioFormat("opus").
+		AudioFormat("opus"). // alternatives
 		// Choose audio quality (0 is the best/highest VBR)
 		AudioQuality("0").
-		// Define download output template name
 		Output(outputTemplate)
 
 	result, commandErr := cmd.Run(ctx, youtubeURL)
