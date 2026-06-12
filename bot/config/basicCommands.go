@@ -2,7 +2,6 @@ package gadgetConfig
 
 import (
 	"fmt"
-
 	gogoGadget "joe/gogo_gadget/bot/abilities"
 
 	"github.com/bwmarrin/discordgo"
@@ -31,6 +30,10 @@ var BasicCommandsList = []*discordgo.ApplicationCommand{
 				Required:    true,
 			},
 		},
+	},
+	{
+		Name:        "test-audio-playback",
+		Description: "Join your voice channel and play my favorite song",
 	},
 	{
 		Name:        "play-youtube",
@@ -62,6 +65,42 @@ var BasicCommandHandlers = map[string]func(s *discordgo.Session, i *discordgo.In
 				Content: `https://c.tenor.com/AQvr5K7V9YIAAAAd/tenor.gif`,
 			},
 		})
+	},
+	"test-audio-playback": func(s *discordgo.Session, i *discordgo.InteractionCreate) {
+		userID := i.Member.User.ID
+		if userID == "" && i.User != nil {
+			userID = i.User.ID // in the case of DM
+		}
+
+		voiceChannelID, err := gogoGadget.GetUserVoiceChannelID(s, i.GuildID, userID)
+
+		if err != nil {
+			s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+				Type: discordgo.InteractionResponseChannelMessageWithSource,
+				Data: &discordgo.InteractionResponseData{
+					Content: "Join a voice channel first, then try again!",
+				},
+			})
+			return
+		}
+
+		err = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionResponseChannelMessageWithSource,
+			Data: &discordgo.InteractionResponseData{
+				Content: `Playing song in your voice channel!`,
+			},
+		})
+
+		go func() {
+			if err := gogoGadget.PlayTestAudio(s, i.GuildID, voiceChannelID); err != nil {
+				// failure with function
+				msg := fmt.Sprintf("Failed to play test audio: %v", err)
+				s.ChannelMessageSend(i.ChannelID, msg)
+			} else {
+				// success
+				fmt.Println("Audio playback in voice channel completed!")
+			}
+		}()
 	},
 	"quick-gif": func(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		query := i.ApplicationCommandData().Options[0].StringValue()

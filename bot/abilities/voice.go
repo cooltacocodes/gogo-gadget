@@ -8,10 +8,13 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"time"
 
 	"github.com/bwmarrin/discordgo"
 )
+
+const TestAudioFile = "./testdata/TestAudio.mp3"
 
 func GetUserVoiceChannelID(session *discordgo.Session, guildID, userID string) (string, error) {
 	guild, err := session.Guild(guildID)
@@ -50,6 +53,24 @@ func JoinVoiceChannel(session *discordgo.Session, guildID, channelID string) (*d
 	}
 
 	return vc, nil
+}
+
+func PlayTestAudio(session *discordgo.Session, guildID, channelID string) error {
+	audioPath, filePathErr := filepath.Abs(TestAudioFile)
+	if filePathErr != nil {
+		return filePathErr
+	}
+
+	vc, err := JoinVoiceChannel(session, guildID, channelID)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		_ = vc.Speaking(false)
+		vc.Disconnect()
+	}()
+
+	return StreamAudioFileToVoice(vc, audioPath)
 }
 
 func PlayYouTubeAudio(session *discordgo.Session, guildID, channelID, youtubeURL string) error {
